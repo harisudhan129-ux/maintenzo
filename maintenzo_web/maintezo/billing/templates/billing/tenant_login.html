@@ -1,0 +1,39 @@
+{% extends "billing/base.html" %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <div style="font-size: 3rem;">🏠</div>
+                        <h2 class="card-title">Resident Login</h2>
+                        <p class="text-muted">Enter your Flat ID and password</p>
+                    </div>
+
+                    <!-- THIS IS THE IMPORTANT PART - CSRF TOKEN ADDED -->
+                    <form method="POST">
+                        {% csrf_token %}  <!-- ← ADD THIS LINE -->
+                        
+                        <div class="mb-3">
+                            <label for="flat_id" class="form-label">Flat ID</label>
+                            <input type="text" name="flat_id" class="form-control" id="flat_id" placeholder="e.g., A-101" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" id="password" placeholder="Enter your password" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100 py-2">Login</button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <a href="#" class="text-decoration-none">Forgot password?</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "billing/base.html" %}
+{% block content %}
+<h2>
+    {% if chat_type == 'public' %}Public Chat Room
+    {% elif chat_type == 'private_tenant_admin' %}Private Message to Admin
+    {% elif chat_type == 'private_admin_tenant' %}Private Message to {{ recipient.name }}
+    {% endif %}
+</h2>
+
+<!-- Chat type selector -->
+<div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Chat Mode:</strong>
+            {% for type_id, type_name in chat_types %}
+                <a href="{% if type_id == 'public' %}{% url 'chat_room' %}{% elif type_id == 'private_tenant_admin' %}{% url 'chat_room_private' %}{% endif %}" 
+                   class="btn btn-sm {% if chat_type == type_id %}btn-primary{% else %}btn-outline-primary{% endif %} mx-1">
+                   {{ type_name }}
+                </a>
+            {% endfor %}
+        </div>
+        
+        {% if user_type == 'admin' and chat_type == 'private_admin_tenant' %}
+        <a href="{% url 'admin_private_chats' %}" class="btn btn-secondary btn-sm">View All Tenant Messages</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- For admin sending to specific tenant -->
+{% if user_type == 'admin' and chat_type == 'public' %}
+<div class="card p-3 mb-3">
+    <h5>Send Private Message to Tenant</h5>
+    <form method="GET" action="{% url 'chat_room_admin_tenant' 'TENANT_ID' %}" class="d-flex" id="tenantSelectForm">
+        <select class="form-select me-2" id="tenantSelector" required>
+            <option value="">Select a Tenant</option>
+            {% for tenant in tenants %}
+            <option value="{{ tenant.flat_id }}">{{ tenant.flat_id }} - {{ tenant.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Go to Private Chat</button>
+    </form>
+    
+    <script>
+        document.getElementById('tenantSelectForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const tenantId = document.getElementById('tenantSelector').value;
+            if (tenantId) {
+                window.location.href = "{% url 'chat_room_admin_tenant' 'TENANT_ID' %}".replace('TENANT_ID', tenantId);
+            }
+        });
+    </script>
+</div>
+{% endif %}
+
+<!-- Chat messages -->
+<div class="card p-3 mb-3">
+    <div style="height: 400px; overflow-y: scroll;">
+        {% for msg in messages %}
+            <div class="mb-2 p-2 
+                {% if msg.chat_type == 'public' %}bg-light
+                {% elif msg.chat_type == 'private_tenant_admin' %}bg-warning
+                {% elif msg.chat_type == 'private_admin_tenant' %}bg-info text-white
+                {% endif %} rounded">
+                <strong>{{ msg.tenant.name }}</strong>: {{ msg.message }}
+                <small class="text-muted">({{ msg.created_at|date:"H:i" }})</small>
+                
+                {% if msg.chat_type != 'public' %}
+                <span class="badge 
+                    {% if msg.chat_type == 'private_tenant_admin' %}bg-warning text-dark
+                    {% else %}bg-info{% endif %}">
+                    {% if msg.chat_type == 'private_tenant_admin' %}Private to Admin
+                    {% else %}Private to Tenant{% endif %}
+                </span>
+                {% endif %}
+            </div>
+        {% empty %}
+            <div class="text-center text-muted">No messages yet.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Message input form -->
+<form method="POST" action="{% url 'send_message' %}" class="d-flex">
+    {% csrf_token %}
+    
+    {% if user_type == 'tenant' %}
+    <input type="hidden" name="tenant_id" value="{{ request.session.tenant_id }}">
+    {% else %}
+    <select name="tenant_id" class="form-control me-2" required>
+        <option value="">Select Your Identity</option>
+        {% if user_type == 'admin' %}
+        <option value="ADMIN">Admin User</option>
+        {% endif %}
+        {% for tenant in tenants %}
+        <option value="{{ tenant.flat_id }}">{{ tenant.flat_id }} - {{ tenant.name }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+    
+    <input type="hidden" name="chat_type" value="{{ chat_type }}">
+    
+    {% if chat_type == 'private_admin_tenant' and recipient %}
+    <input type="hidden" name="recipient_id" value="{{ recipient.flat_id }}">
+    {% endif %}
+    
+    <input type="text" name="message" placeholder="Type message..." class="form-control me-2" required>
+    <button type="submit" class="btn btn-primary">Send</button>
+</form>
+
+<!-- Available flat IDs as reference -->
+<div class="mt-3">
+    <small class="text-muted">Available Flat IDs: 
+        {% for tenant in tenants %}
+            {{ tenant.flat_id }}{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </small>
+</div>
+{% endblock %}

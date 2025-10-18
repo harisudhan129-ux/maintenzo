@@ -1,0 +1,24 @@
+{% extends "billing/base.html" %}
+{% block content %}
+<h2>Private Messages from Tenants</h2>
+
+<div class="card p-3 mb-3">
+    <h4>Tenants with Private Messages</h4>
+    <ul class="list-group">
+        {% for tenant in tenants %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+                <strong>{{ tenant.name }}</strong> ({{ tenant.flat_id }})
+            </div>
+            <a href="{% url 'admin_tenant_chat' tenant.flat_id %}" class="btn btn-primary btn-sm">
+                View Messages
+            </a>
+        </li>
+        {% empty %}
+        <li class="list-group-item">No private messages from tenants yet.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<a href="{% url 'chat_room' %}" class="btn btn-secondary">Back to Public Chat</a>
+{% endblock %}

@@ -1,0 +1,8 @@
+# Ignore Python virtual environment
+maintenzo_web/main/
+
+# Standard Python ignores
+__pycache__/
+*.pyc
+# Database
+*.sqlite3
